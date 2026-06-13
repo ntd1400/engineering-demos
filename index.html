@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Engineering demos — Taylor Davis</title>
+<meta name="description" content="Self-contained, interactive biomedical engineering artifacts. One HTML file each, no dependencies." />
+<style>
+  :root {
+    --bg: #ffffff; --surface: #f6f5f1; --text: #1d1c1a; --muted: #5f5e5a;
+    --border: rgba(0,0,0,0.15); --accent: #185FA5;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1f1e1c; --surface:#2a2926; --text:#ece9e2; --muted:#a8a69e;
+      --border: rgba(255,255,255,0.18); --accent:#85B7EB; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px; background: var(--bg); color: var(--text);
+    font-family: var(--font); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 500; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 28px; }
+  .grid { display: grid; gap: 14px; }
+  a.card { display: block; text-decoration: none; color: inherit; background: var(--surface);
+    border: 0.5px solid var(--border); border-radius: 12px; padding: 18px 20px; transition: border-color .15s; }
+  a.card:hover { border-color: var(--accent); }
+  a.card h2 { font-size: 17px; font-weight: 500; margin: 0 0 6px; color: var(--text); }
+  a.card p { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
+  a.card .tags { font-size: 12px; color: var(--muted); }
+  a.card .tags span { display: inline-block; border: 0.5px solid var(--border); border-radius: 999px;
+    padding: 2px 9px; margin-right: 6px; }
+  .open { font-size: 13px; color: var(--accent); }
+  .foot { font-size: 12px; color: var(--muted); margin-top: 28px; border-top: 0.5px solid var(--border); padding-top: 14px; }
+  .foot a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Engineering demos</h1>
+  <p class="sub">Self-contained, interactive biomedical engineering artifacts.</p>
+  <p class="meta">One HTML file each. No build step, no dependencies, no libraries — open and it runs. Each one does
+  real computation, not a canned animation, and cites its sources.</p>
+
+  <div class="grid">
+
+    <a class="card" href="laparoscopic-handle.html">
+      <h2>Per-surgeon laparoscopic handle</h2>
+      <p>A parametric instrument grip that regenerates its 3D geometry from one hand measurement, scores the
+      ergonomic fit against the published scaling law, and exports a print-ready STL. Shows why a one-size handle
+      is ~17% oversized for a 5th-percentile-female surgeon — the cohort reporting ~77% musculoskeletal injury.</p>
+      <div class="tags"><span>generative design</span><span>ergonomics</span><span>additive manufacturing</span><span>STL export</span></div>
+      <p class="open">Open demo &rarr;</p>
+    </a>
+
+    <a class="card" href="polycentric-knee.html">
+      <h2>Polycentric prosthetic knee</h2>
+      <p>A four-bar linkage solved live by vector-loop kinematics, with a migrating instantaneous center of rotation
+      and traced centrode. Drag the link sliders to reshape the geometry and watch the stability behavior change.</p>
+      <div class="tags"><span>kinematics</span><span>prosthetics</span><span>mechanism design</span></div>
+      <p class="open">Open demo &rarr;</p>
+    </a>
+
+  </div>
+
+  <p class="foot">
+    Built by Taylor Davis with Claude (Fable 5). Source on <a href="https://github.com/ntd1400/engineering-demos">GitHub</a>.
+  </p>
+</div>
+</body>
+</html>

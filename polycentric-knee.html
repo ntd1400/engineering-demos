@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Polycentric (four-bar) prosthetic knee — kinematic simulation</title>
+<style>
+  :root {
+    --bg: #ffffff; --surface: #f6f5f1; --text: #1d1c1a; --muted: #5f5e5a;
+    --border: rgba(0,0,0,0.15); --link: #185FA5; --icr: #A32D2D; --centrode: #0F6E56;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1f1e1c; --surface:#2a2926; --text:#ece9e2; --muted:#a8a69e;
+      --border: rgba(255,255,255,0.18); --link:#85B7EB; --icr:#F09595; --centrode:#5DCAA5; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font-family: var(--font); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 0 0 14px; }
+  .controls label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  input[type=range] { accent-color: var(--link); }
+  button { font: inherit; font-size: 13px; color: var(--text); background: transparent;
+    border: 0.5px solid var(--border); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+  button:hover { background: var(--surface); }
+  canvas { width: 100%; height: 460px; display: block; background: transparent;
+    border: 0.5px solid var(--border); border-radius: 12px; }
+  .hud { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .stat { background: var(--surface); border-radius: 8px; padding: 8px 14px; min-width: 120px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
+  .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 18px; max-width: 700px; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2 class="sr-only">Animated polycentric four-bar prosthetic knee showing live instant-center-of-rotation kinematics.</h2>
+  <h1>Polycentric prosthetic knee</h1>
+  <p class="sub">Four-bar linkage with live vector-loop kinematics and a migrating instant center of rotation.</p>
+
+  <div class="controls">
+    <button id="play" aria-label="play or pause">Pause</button>
+    <label>Speed <input id="speed" type="range" min="0.2" max="2.2" step="0.1" value="1" /></label>
+    <label>Anterior link <input id="r2" type="range" min="58" max="84" step="1" value="70" /></label>
+    <label>Posterior link <input id="r4" type="range" min="48" max="74" step="1" value="60" /></label>
+    <label><input id="showicr" type="checkbox" checked /> Instant center + centrode</label>
+  </div>
+
+  <canvas id="knee" width="760" height="460"></canvas>
+
+  <div class="hud">
+    <div class="stat"><div class="k">Knee flexion</div><div class="v" id="flex">0&deg;</div></div>
+    <div class="stat"><div class="k">Instant center height</div><div class="v" id="icrh">&mdash;</div></div>
+    <div class="stat"><div class="k">Stability lever</div><div class="v" id="lever">&mdash;</div></div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:var(--link)"></span>linkage bars</span>
+    <span><span class="dot" style="background:var(--text)"></span>thigh / shank / foot</span>
+    <span><span class="dot" style="background:var(--icr)"></span>instant center (ICR)</span>
+    <span><span class="dot" style="background:var(--centrode)"></span>centrode (ICR path)</span>
+  </div>
+
+  <p class="note">
+    The four bars are the thigh segment (fixed ground link), an anterior and a posterior link, and the
+    distal coupler that carries the shank and foot. Each frame solves the linkage by intersecting two
+    circles (the loop-closure constraint), then locates the instant center where the two link lines cross.
+    In a polycentric knee that center sits high and posterior near full extension, putting the ground-reaction
+    line in front of it so the knee resists buckling during stance, then migrates as the knee flexes for
+    toe clearance during swing. Drag the link sliders to see how geometry reshapes the centrode.
+  </p>
+</div>
+
+<script>
+(function () {
+  var cv = document.getElementById('knee');
+  var ctx = cv.getContext('2d');
+  var css = getComputedStyle(document.documentElement);
+  function c(n, fb){ var v = css.getPropertyValue(n).trim(); return v || fb; }
+  var COL = {
+    text: c('--text', '#1d1c1a'), muted: c('--muted', '#5f5e5a'), border: c('--border', '#ccc'),
+    link: c('--link', '#185FA5'), icr: c('--icr', '#A32D2D'), centrode: c('--centrode', '#0F6E56'),
+    surface: c('--surface', '#f6f5f1')
+  };
+
+  function sub(a,b){return {x:a.x-b.x, y:a.y-b.y};}
+  function add(a,b){return {x:a.x+b.x, y:a.y+b.y};}
+  function cross(a,b){return a.x*b.y - a.y*b.x;}
+  function dot(a,b){return a.x*b.x + a.y*b.y;}
+  function dist(a,b){return Math.hypot(a.x-b.x, a.y-b.y);}
+  function unit(a){var m=Math.hypot(a.x,a.y)||1; return {x:a.x/m, y:a.y/m};}
+
+  function circleIntersect(p0,r0,p1,r1){
+    var d = dist(p0,p1);
+    if (d > r0+r1 || d < Math.abs(r0-r1) || d === 0) return null;
+    var a = (r0*r0 - r1*r1 + d*d) / (2*d);
+    var h2 = r0*r0 - a*a; if (h2 < 0) return null;
+    var h = Math.sqrt(h2);
+    var xm = p0.x + a*(p1.x-p0.x)/d, ym = p0.y + a*(p1.y-p0.y)/d;
+    var rx = -(p1.y-p0.y)*(h/d), ry = (p1.x-p0.x)*(h/d);
+    return [{x:xm+rx, y:ym+ry}, {x:xm-rx, y:ym-ry}];
+  }
+  function lineIntersect(p1,p2,p3,p4){
+    var d = (p1.x-p2.x)*(p3.y-p4.y) - (p1.y-p2.y)*(p3.x-p4.x);
+    if (Math.abs(d) < 1e-9) return null;
+    var a = p1.x*p2.y - p1.y*p2.x, b = p3.x*p4.y - p3.y*p4.x;
+    return { x:(a*(p3.x-p4.x) - (p1.x-p2.x)*b)/d, y:(a*(p3.y-p4.y) - (p1.y-p2.y)*b)/d };
+  }
+
+  var A = {x:0, y:0}, D = {x:28, y:6};
+  var B0 = {x:8, y:70}, C0 = {x:34, y:66};
+  var r1 = dist(A,D), r2 = dist(A,B0), r3 = dist(B0,C0), r4 = dist(D,C0);
+  var th2 = Math.atan2(B0.y-A.y, B0.x-A.x);
+  var s0 = Math.sign(cross(sub(C0,B0), sub(D,B0)));
+  var bounds = [th2-0.5, th2+0.5], dir = 1, centrode = [], playing = true, speed = 1;
+
+  function solve(t){
+    var B = {x: A.x + r2*Math.cos(t), y: A.y + r2*Math.sin(t)};
+    var ix = circleIntersect(B, r3, D, r4);
+    if (!ix) return null;
+    var C = null;
+    for (var i=0;i<2;i++){ if (Math.sign(cross(sub(ix[i],B), sub(D,B))) === s0){ C = ix[i]; break; } }
+    if (!C) C = ix[0];
+    return {B:B, C:C};
+  }
+  function nearestValid(t){
+    if (solve(t)) return t;
+    for (var k=0.01;k<3.2;k+=0.01){ if (solve(t+k)) return t+k; if (solve(t-k)) return t-k; }
+    return t;
+  }
+  function recompute(){
+    th2 = nearestValid(th2);
+    var lo = th2, hi = th2, st = 0.01, cap = 2.5;
+    while (solve(lo-st) && (th2-lo) < cap) lo -= st;
+    while (solve(hi+st) && (hi-th2) < cap) hi += st;
+    bounds = [lo+0.03, hi-0.03];
+    if (bounds[0] >= bounds[1]) bounds = [th2-0.01, th2+0.01];
+    centrode = [];
+    for (var t=bounds[0]; t<=bounds[1]; t+=0.02){
+      var s = solve(t); if (!s) continue;
+      var I = lineIntersect(A, s.B, D, s.C);
+      if (I) centrode.push(I);
+    }
+  }
+  recompute();
+
+  function W(p, ctxv){ return {x: ctxv.ox + p.x*ctxv.S, y: ctxv.oy + p.y*ctxv.S}; }
+
+  function frame(){
+    var cssW = cv.clientWidth, cssH = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(cssW*dpr)){ cv.width = Math.round(cssW*dpr); cv.height = Math.round(cssH*dpr); }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cssW,cssH);
+    var T = { S: 1.55, ox: cssW/2 - 18, oy: 118 };
+
+    if (playing){
+      th2 += dir * 0.006 * speed;
+      if (th2 > bounds[1]){ th2 = bounds[1]; dir = -1; }
+      if (th2 < bounds[0]){ th2 = bounds[0]; dir = 1; }
+    }
+    var s = solve(th2); if (!s) return requestAnimationFrame(frame);
+    var B = s.B, C = s.C;
+    var u = unit(sub(C,B));            // coupler axis (anterior +)
+    var n = {x:-u.y, y:u.x};           // distal normal (points down/foot)
+    var mid = {x:(B.x+C.x)/2, y:(B.y+C.y)/2};
+    var midAD = {x:(A.x+D.x)/2, y:(A.y+D.y)/2};
+
+    function L(p1,p2,col,w){ var a=W(p1,T), b=W(p2,T);
+      ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    function pivot(p, col){ var a=W(p,T);
+      ctx.fillStyle = COL.surface; ctx.strokeStyle = col; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(a.x,a.y,4.5,0,7); ctx.fill(); ctx.stroke(); }
+
+    // thigh (fixed, proximal) — extends up from ground link
+    var hip = {x: midAD.x + 4, y: midAD.y - 78};
+    L(midAD, hip, COL.text, 11);
+    var sk = W(hip, T);
+    ctx.fillStyle = COL.surface; ctx.strokeStyle = COL.text; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sk.x, sk.y, 13, 0, 7); ctx.fill(); ctx.stroke();
+
+    // shank + foot (rigid on coupler)
+    var ankle = add(mid, {x: n.x*96, y: n.y*96});
+    var heel  = add(ankle, {x: u.x*-16 + n.x*14, y: u.y*-16 + n.y*14});
+    var toe   = add(ankle, {x: u.x*38 + n.x*12,  y: u.y*38 + n.y*12});
+    L(mid, ankle, COL.text, 9);
+    L(heel, toe, COL.text, 9);
+
+    // ground link (thigh-fixed base) dashed
+    ctx.setLineDash([4,4]); L(A, D, COL.muted, 1.2); ctx.setLineDash([]);
+
+    // the four-bar links
+    L(A, B, COL.link, 5);
+    L(D, C, COL.link, 5);
+    L(B, C, COL.link, 7);
+
+    // instant center + centrode
+    var showIcr = document.getElementById('showicr').checked;
+    var I = lineIntersect(A, B, D, C);
+    if (showIcr && centrode.length > 1){
+      ctx.strokeStyle = COL.centrode; ctx.lineWidth = 2; ctx.beginPath();
+      for (var i=0;i<centrode.length;i++){ var w=W(centrode[i],T); i?ctx.lineTo(w.x,w.y):ctx.moveTo(w.x,w.y); }
+      ctx.stroke();
+    }
+    if (showIcr && I){
+      ctx.setLineDash([3,4]); ctx.strokeStyle = COL.icr; ctx.lineWidth = 1;
+      L(B, I, COL.icr, 1); L(C, I, COL.icr, 1); ctx.setLineDash([]);
+      var wi = W(I, T);
+      ctx.fillStyle = COL.icr; ctx.beginPath(); ctx.arc(wi.x, wi.y, 5, 0, 7); ctx.fill();
+    }
+
+    pivot(A, COL.link); pivot(D, COL.link); pivot(B, COL.link); pivot(C, COL.link);
+
+    // readouts
+    var thighDistal = {x:0, y:1};
+    var flex = Math.acos(Math.max(-1,Math.min(1, dot(thighDistal, n)))) * 180/Math.PI;
+    document.getElementById('flex').innerHTML = Math.round(flex) + '&deg;';
+    if (I){
+      var hgt = (midAD.y - I.y);
+      document.getElementById('icrh').textContent = (hgt>0? '+' : '') + Math.round(hgt) + ' mm';
+      document.getElementById('lever').textContent = Math.round(I.x - midAD.x) + ' mm';
+    } else {
+      document.getElementById('icrh').textContent = '∞';
+      document.getElementById('lever').textContent = '∞';
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  document.getElementById('play').addEventListener('click', function(){
+    playing = !playing; this.textContent = playing ? 'Pause' : 'Play';
+  });
+  document.getElementById('speed').addEventListener('input', function(){ speed = parseFloat(this.value); });
+  document.getElementById('r2').addEventListener('input', function(){ r2 = parseFloat(this.value); recompute(); });
+  document.getElementById('r4').addEventListener('input', function(){ r4 = parseFloat(this.value); recompute(); });
+})();
+</script>
+</body>
+</html>
