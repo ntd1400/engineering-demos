@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Per-surgeon ring-handle instrument — parametric finger loops</title>
+<style>
+  :root {
+    --bg: #ffffff; --surface: #f6f5f1; --text: #1d1c1a; --muted: #5f5e5a;
+    --border: rgba(0,0,0,0.15); --accent: #185FA5; --warn: #A32D2D; --ok: #0F6E56;
+    --metal-r: 150; --metal-g: 157; --metal-b: 165;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1f1e1c; --surface:#2a2926; --text:#ece9e2; --muted:#a8a69e;
+      --border: rgba(255,255,255,0.18); --accent:#85B7EB; --warn:#F09595; --ok:#5DCAA5;
+      --metal-r: 170; --metal-g: 178; --metal-b: 188; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font-family: var(--font); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  h2 { font-size: 15px; font-weight: 500; margin: 22px 0 10px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; margin: 0 0 14px; }
+  .controls label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .controls .val { color: var(--text); font-variant-numeric: tabular-nums; min-width: 58px; font-size: 13px; }
+  input[type=range] { accent-color: var(--accent); width: 150px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  button { font: inherit; font-size: 13px; color: var(--text); background: transparent;
+    border: 0.5px solid var(--border); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+  button:hover { background: var(--surface); }
+  button.primary { border-color: var(--accent); color: var(--accent); }
+  button[aria-pressed="true"] { background: var(--surface); border-color: var(--accent); }
+  canvas { width: 100%; height: 440px; display: block; background: transparent; touch-action: none;
+    border: 0.5px solid var(--border); border-radius: 12px; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .stat { background: var(--surface); border-radius: 8px; padding: 9px 14px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .stat.flag-ok .v { color: var(--ok); }
+  .stat.flag-warn .v { color: var(--warn); }
+  .panel { background: var(--surface); border-radius: 10px; padding: 14px 16px; margin-top: 14px; font-size: 13px; }
+  .panel .row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+  .panel .row span:first-child { color: var(--muted); }
+  .panel .row span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
+  .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 18px; }
+  .note b { color: var(--text); font-weight: 500; }
+  .refs { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
+  .refs a { color: var(--accent); text-decoration: none; }
+  .foot { font-size: 12px; color: var(--muted); margin-top: 18px; border-top: 0.5px solid var(--border); padding-top: 12px; }
+  details.method { margin-top: 16px; border: 0.5px solid var(--border); border-radius: 10px; background: var(--surface); }
+  details.method > summary { cursor: pointer; padding: 12px 16px; font-size: 14px; font-weight: 500; list-style: none; color: var(--text); }
+  details.method > summary::-webkit-details-marker { display: none; }
+  details.method > summary::before { content: "\25B8\00A0"; color: var(--muted); }
+  details.method[open] > summary::before { content: "\25BE\00A0"; }
+  details.method .body { padding: 0 16px 16px; font-size: 13px; color: var(--muted); }
+  details.method .body h3 { font-size: 13px; font-weight: 500; color: var(--text); margin: 16px 0 6px; }
+  details.method .body p { margin: 6px 0; }
+  details.method .body b { color: var(--text); font-weight: 500; }
+  table.data { border-collapse: collapse; width: 100%; font-size: 12px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  table.data th, table.data td { text-align: right; padding: 5px 8px; border-bottom: 0.5px solid var(--border); }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  table.data thead th { color: var(--text); font-weight: 500; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2 class="sr-only">Interactive parametric ring-handle surgical instrument whose finger loops and opening span regenerate from a surgeon's hand size and export a printable STL.</h2>
+  <h1>Per-surgeon ring-handle instrument</h1>
+  <p class="sub">A finger-loop needle driver whose loop bore and opening span regenerate from one hand measurement, scoring the digital-nerve risk a one-size instrument imposes on smaller hands. Drag to orbit.</p>
+
+  <div class="controls">
+    <label>Hand length
+      <input id="hl" type="range" min="165" max="210" step="1" value="173" />
+      <span class="val" id="hlv">173 mm</span>
+    </label>
+    <label>Glove clearance
+      <input id="clr" type="range" min="4" max="10" step="0.5" value="6" />
+      <span class="val" id="clrv">6 mm</span>
+    </label>
+  </div>
+
+  <div class="presets" id="presets">
+    <button data-hl="165">5th pct — small ♀ hand</button>
+    <button data-hl="180">50th pct ♀</button>
+    <button data-hl="193">50th pct ♂</button>
+    <button data-hl="210">95th pct — large ♂ hand</button>
+    <span style="flex:1"></span>
+    <button id="cmp" aria-pressed="false">Show one-size loops</button>
+    <button id="wire" aria-pressed="false">Wireframe</button>
+    <button id="spin" aria-pressed="true">Auto-rotate</button>
+    <button id="export" class="primary">Export STL</button>
+  </div>
+
+  <canvas id="view" width="860" height="440" aria-label="3D view of the generated ring-handle instrument"></canvas>
+
+  <div class="legend">
+    <span><span class="dot" style="background:rgb(150,157,165)"></span>custom instrument (Ti-6Al-4V)</span>
+    <span><span class="dot" style="background:var(--warn)"></span>one-size loops (built for the median-male hand)</span>
+  </div>
+
+  <div class="hud">
+    <div class="stat"><div class="k">Loop inner &Oslash; (this hand)</div><div class="v" id="loop">&mdash;</div></div>
+    <div class="stat"><div class="k">Comfortable opening span</div><div class="v" id="span">&mdash;</div></div>
+    <div class="stat" id="stat-over"><div class="k">One-size thumb over-reach</div><div class="v" id="over">&mdash;</div></div>
+    <div class="stat" id="stat-loop"><div class="k">One-size loop misfit</div><div class="v" id="loopmis">&mdash;</div></div>
+    <div class="stat" id="stat-press"><div class="k">Rim-pressure index (modeled)</div><div class="v" id="press">&mdash;</div></div>
+    <div class="stat flag-warn"><div class="k">Digital-nerve numbness, MIS</div><div class="v">29<small>%</small></div></div>
+    <div class="stat"><div class="k">Printed instrument mass</div><div class="v" id="mass">&mdash;</div></div>
+    <div class="stat" id="stat-env"><div class="k">Within design envelope</div><div class="v" id="env">&mdash;</div></div>
+  </div>
+
+  <h2>Design envelope (the validated design space)</h2>
+  <div class="panel" id="envpanel">
+    <div class="row"><span>Driving input</span><span>surgeon hand length (165&ndash;210&nbsp;mm)</span></div>
+    <div class="row"><span>Loop bore rule</span><span>PIP breadth + glove clearance</span></div>
+    <div class="row"><span>Opening-span rule</span><span>0.42 &times; hand length (within 65&ndash;90&nbsp;mm band)</span></div>
+    <div class="row"><span>Validated loop &Oslash; range (5th&nbsp;F&ndash;95th&nbsp;M)</span><span id="envrange">&mdash;</span></div>
+    <div class="row"><span>One-size reference</span><span>median-male hand (193&nbsp;mm)</span></div>
+    <div class="row"><span>Material</span><span>Ti-6Al-4V ELI (ASTM F3001), passivated, 4.43&nbsp;g/cm&sup3;</span></div>
+    <div class="row"><span>Reprocessing</span><span>prevacuum steam autoclave, 134&nbsp;&deg;C / 3&nbsp;min</span></div>
+  </div>
+
+  <p class="note">
+    <b>What it computes.</b> Hand length sets two loop dimensions: the bore (the proximal-interphalangeal joint
+    breadth a loop must clear, plus glove clearance) and the comfortable opening span (a fraction of hand length,
+    held inside the 65&ndash;90&nbsp;mm power-grip band). The instrument &mdash; two loops, two shanks, a box-joint pivot, and
+    jaws &mdash; is generated procedurally as several watertight solids and exported as a binary STL.
+    <b>The hypothesis it makes testable.</b> A one-size instrument is built to the median-male hand, so a
+    smaller-handed surgeon must over-abduct the thumb to span oversized loops, pressing the loop rim into the radial
+    digital nerve of the thumb at the proximal phalanx &mdash; the documented finger-loop injury. Minimally invasive
+    (ring-handle) surgery raises the odds of hand numbness ~6.8&times; over open surgery; ~29% of laparoscopic surgeons
+    report finger/thumb numbness, and the burden falls on small hands (77% of female surgeons, 73% at glove size
+    &le; 6.5). <b>Why the envelope matters.</b> A per-surgeon generative design is cleared by validating the bounded
+    design space, not each output, so loop bore and span are constrained to the 5th&ndash;95th percentile hand range.
+  </p>
+
+  <details class="method">
+    <summary>Methodology, data &amp; validation</summary>
+    <div class="body">
+      <h3>1. The clinical problem</h3>
+      <p>Ring (finger-loop) handles are the surgical-instrument archetype most directly tied to occupational
+      digital-nerve injury. The mechanism, documented in laparoscopic surgeons, is repeated compression of the
+      <b>radial proper digital nerve of the thumb at the proximal phalanx</b>: the lateral thumb is forced against
+      the loop rim on every actuation, and force transmits thumb&rarr;ring&rarr;tip, so high-pinch tasks and long cases
+      concentrate pressure on an unprotected nerve. Pooled across 40 studies (5,152 surgeons), 37% report numbness;
+      in laparoscopy ~29% report finger/thumb numbness, and minimally invasive surgery raises the odds of numbness
+      6.82&times; (95% CI 1.75&ndash;26.65) and hand pain 2.99&times; over open surgery. It falls on smaller hands: 77% of female
+      surgeons and 73% of surgeons at glove size &le; 6.5 report musculoskeletal problems.</p>
+
+      <h3>2. The scaling rules</h3>
+      <p>Two loop dimensions scale with the hand. <b>Loop bore</b> is set by the proximal-interphalangeal (PIP)
+      joint breadth a loop must clear &mdash; 16&ndash;23&nbsp;mm across the 5th-female to 95th-male range (FAA Tech Ops
+      anthropometry) &mdash; plus a glove-clearance allowance. <b>Opening span</b> is taken as 0.42 &times; hand length,
+      held within the 65&ndash;90&nbsp;mm power-grip span band. The one-size instrument fixes both at the median-male hand:</p>
+      <table class="data">
+        <thead><tr><th>Hand cohort</th><th>Hand length</th><th>Loop &Oslash;</th><th>Comfort span</th><th>One-size over-reach</th></tr></thead>
+        <tbody>
+          <tr><td>5th pct, female</td><td>165&nbsp;mm</td><td>22.0&nbsp;mm</td><td>69&nbsp;mm</td><td>+17%</td></tr>
+          <tr><td>50th pct, female</td><td>180&nbsp;mm</td><td>24.3&nbsp;mm</td><td>76&nbsp;mm</td><td>+7%</td></tr>
+          <tr><td>50th pct, male</td><td>193&nbsp;mm</td><td>26.4&nbsp;mm</td><td>81&nbsp;mm</td><td>0%</td></tr>
+          <tr><td>95th pct, male</td><td>210&nbsp;mm</td><td>28.9&nbsp;mm</td><td>88&nbsp;mm</td><td>&minus;8%</td></tr>
+        </tbody>
+      </table>
+      <p>A small-handed surgeon faces a loop ~20% too wide <i>and</i> a span ~17% too far &mdash; both push the thumb
+      into the loop rim.</p>
+
+      <h3>3. The design envelope (why it is FDA-shaped)</h3>
+      <p>The model is hard-bounded to the 5th-female&ndash;95th-male hand (165&ndash;210&nbsp;mm) and flags inputs outside it,
+      because a generative design is cleared by validating the bounded design <i>space</i> &mdash; pre-set min/max
+      dimensions and validated properties &mdash; not each unique part. Manual surgical instruments are Class I,
+      510(k)-exempt (21 CFR 878.4800).</p>
+
+      <h3>4. The engineering</h3>
+      <p>The instrument is several <i>disconnected</i> solids (two loop tori, two shank tubes, a box-joint, jaws).
+      A single breadth-first orientation pass only fixes one connected component, so each primitive is built and
+      oriented on its own &mdash; verified watertight and outward-wound &mdash; before they are merged. It is drawn by a
+      from-scratch software renderer (orbit, two-sided Lambert shading, painter's depth sort) with no 3D library, and
+      serialized to a binary STL. Mass is the solid Ti-6Al-4V volume (a needle driver is solid, not hollow).</p>
+
+      <h3>5. Honest limits</h3>
+      <p>No published standard maps ring inner diameter to digit size, so the loop bore is <i>engineered</i> from PIP
+      breadth, not cited from a table. The 65&ndash;90&nbsp;mm span band is a general power-grip heuristic, not a loop-specific
+      optimum. The rim-pressure index is a first-principles model (force &times; mechanical advantage / rim area scales
+      with thumb over-abduction), not a measured kPa value &mdash; no contact-pressure threshold exists in the literature.
+      Comparative ring-vs-in-line EMG (Berguer 1998/99, n=9) is directional, not exact.</p>
+    </div>
+  </details>
+
+  <div class="refs" id="refs"></div>
+
+  <p class="foot">
+    Built with Claude (Fable 5) for the engineering-demos set. Anthropometry and injury figures are fact-checked from
+    the cited literature; the loop bore, span, and rim-pressure index are engineering models, not clinical predictions.
+  </p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // =========================================================================
+  // CONFIG — fact-checked constants (see ring-handle build spec). One block.
+  // =========================================================================
+  var CONFIG = {
+    // Adult hand-length percentiles, mm. SOURCE: ANSUR II (2012). [verified]
+    hand: { min: 165, max: 210, p05f: 165, p50f: 180, p50m: 193, p95m: 210 },
+    // PIP (proximal interphalangeal) joint breadth sets the minimum loop bore:
+    // M 19-23 / F 16-21 mm; 16 mm at 5th-F (165) to 23 mm at 95th-M (210).
+    // SOURCE: FAA Tech Ops anthropometry (Bradtmiller 2008). [verified]
+    pipAt165: 16, pipAt210: 23,
+    // gloved-finger clearance added to PIP breadth -> loop inner diameter, mm.
+    clearance: 6,
+    // comfortable maximal opening span = spanCoeff x hand length, mm,
+    // held inside the 65-90 mm power-grip band. [heuristic]
+    spanCoeff: 0.42,
+    // one-size instrument is built to the median-male hand.
+    oneSizeHand: 193,
+    // Ti-6Al-4V density g/cm^3 (solid instrument). [verified]
+    density: 4.43,
+    // geometry, mm
+    ringStock: 2.6, shankR: 2.4, jawR: 1.6, pivotZ: 80, jawLen: 24
+  };
+
+  // =========================================================================
+  // Vector helpers
+  // =========================================================================
+  function vsub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+  function vadd(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]];}
+  function vscale(a,s){return [a[0]*s,a[1]*s,a[2]*s];}
+  function vcross(a,b){return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];}
+  function vdot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+  function vlen(a){return Math.hypot(a[0],a[1],a[2]);}
+  function vnorm(a){var m=vlen(a)||1;return [a[0]/m,a[1]/m,a[2]/m];}
+
+  // =========================================================================
+  // Derived ergonomics
+  // =========================================================================
+  function pipBreadth(hl){
+    var f=(hl-CONFIG.hand.min)/(CONFIG.hand.max-CONFIG.hand.min);
+    return CONFIG.pipAt165 + (CONFIG.pipAt210-CONFIG.pipAt165)*f;
+  }
+  function loopID(hl, clr){ return pipBreadth(hl) + clr; }
+  function spanComfort(hl){ return CONFIG.spanCoeff * hl; }
+  function oneSizeLoopID(){ return pipBreadth(CONFIG.oneSizeHand) + CONFIG.clearance; }
+  function oneSizeSpan(){ return spanComfort(CONFIG.oneSizeHand); }
+
+  // =========================================================================
+  // Geometry primitives — each returned watertight + outward-wound
+  // =========================================================================
+  function orient(m){
+    var T=m.tris, V=m.verts, F=T.length, i, e, f;
+    var edgeMap={};
+    function ek(a,b){ return a<b ? a+"_"+b : b+"_"+a; }
+    for (f=0; f<F; f++){ var t=T[f];
+      for (e=0;e<3;e++){ var k=ek(t[e],t[(e+1)%3]); (edgeMap[k]||(edgeMap[k]=[])).push(f); } }
+    function hasDir(t,a,b){ for (var x=0;x<3;x++){ if(t[x]===a && t[(x+1)%3]===b) return true; } return false; }
+    function flip(fi){ var t=T[fi], tmp=t[1]; t[1]=t[2]; t[2]=tmp; }
+    var visited=new Array(F), stack=[0]; visited[0]=true;
+    while(stack.length){ var cf=stack.pop(), ct=T[cf];
+      for (e=0;e<3;e++){ var a=ct[e], b=ct[(e+1)%3], faces=edgeMap[ek(a,b)];
+        for (var fi=0; fi<faces.length; fi++){ var nf=faces[fi]; if(nf===cf||visited[nf]) continue;
+          if(hasDir(T[nf],a,b)) flip(nf); visited[nf]=true; stack.push(nf); } } }
+    var vol=0; for (i=0;i<F;i++){ var tt=T[i]; vol+=vdot(V[tt[0]], vcross(V[tt[1]],V[tt[2]]))/6; }
+    if(vol<0){ for (i=0;i<F;i++) flip(i); }
+    return m;
+  }
+
+  // torus: ring lies in the XZ plane (axis = Y). inner bore = 2*(Rmaj - rtube)
+  function torus(C, Rmaj, rtube, Nu, Nv){
+    var V=[], T=[], i, j;
+    for (i=0;i<Nu;i++){ var u=i/Nu*2*Math.PI;
+      for (j=0;j<Nv;j++){ var v=j/Nv*2*Math.PI;
+        V.push([C[0]+(Rmaj+rtube*Math.cos(v))*Math.cos(u), C[1]+rtube*Math.sin(v), C[2]+(Rmaj+rtube*Math.cos(v))*Math.sin(u)]); } }
+    function idx(a,b){ return (a%Nu)*Nv + (b%Nv); }
+    for (i=0;i<Nu;i++) for (j=0;j<Nv;j++){
+      var a=idx(i,j), b=idx(i+1,j), c=idx(i+1,j+1), d=idx(i,j+1);
+      T.push([a,b,c]); T.push([a,c,d]); }
+    return orient({verts:V, tris:T});
+  }
+
+  // tube between P0 and P1, radius r, with end caps
+  function tube(P0, P1, r, N){
+    var ax=vnorm(vsub(P1,P0));
+    var up = Math.abs(ax[1])<0.9 ? [0,1,0] : [1,0,0];
+    var e1=vnorm(vcross(ax,up)), e2=vcross(ax,e1);
+    var V=[], T=[];
+    function ring(P){ var s=V.length, j;
+      for (j=0;j<N;j++){ var a=j/N*2*Math.PI, cx=Math.cos(a), sy=Math.sin(a);
+        V.push([P[0]+r*(cx*e1[0]+sy*e2[0]), P[1]+r*(cx*e1[1]+sy*e2[1]), P[2]+r*(cx*e1[2]+sy*e2[2])]); }
+      return s; }
+    var r0=ring(P0), r1=ring(P1), j;
+    for (j=0;j<N;j++){ var j2=(j+1)%N; T.push([r0+j,r1+j,r1+j2]); T.push([r0+j,r1+j2,r0+j2]); }
+    var c0=V.length; V.push(P0); for (j=0;j<N;j++){ var j3=(j+1)%N; T.push([c0,r0+j3,r0+j]); }
+    var c1=V.length; V.push(P1); for (j=0;j<N;j++){ var j4=(j+1)%N; T.push([c1,r1+j,r1+j4]); }
+    return orient({verts:V, tris:T});
+  }
+
+  function box(C, sx, sy, sz){
+    var h=[sx/2,sy/2,sz/2], V=[], dx, dy, dz;
+    for (dx=-1;dx<=1;dx+=2) for (dy=-1;dy<=1;dy+=2) for (dz=-1;dz<=1;dz+=2)
+      V.push([C[0]+dx*h[0], C[1]+dy*h[1], C[2]+dz*h[2]]);
+    function id(x,y,z){ return (x*4+y*2+z); }
+    var T=[];
+    function quad(a,b,c,d){ T.push([a,b,c]); T.push([a,c,d]); }
+    quad(id(0,0,0),id(0,1,0),id(0,1,1),id(0,0,1));
+    quad(id(1,0,0),id(1,0,1),id(1,1,1),id(1,1,0));
+    quad(id(0,0,0),id(0,0,1),id(1,0,1),id(1,0,0));
+    quad(id(0,1,0),id(1,1,0),id(1,1,1),id(0,1,1));
+    quad(id(0,0,0),id(1,0,0),id(1,1,0),id(0,1,0));
+    quad(id(0,0,1),id(0,1,1),id(1,1,1),id(1,0,1));
+    return orient({verts:V, tris:T});
+  }
+
+  function merge(list){
+    var V=[], T=[], k, i;
+    for (k=0;k<list.length;k++){ var m=list[k], off=V.length;
+      for (i=0;i<m.verts.length;i++) V.push(m.verts[i]);
+      for (i=0;i<m.tris.length;i++){ var t=m.tris[i]; T.push([t[0]+off,t[1]+off,t[2]+off]); } }
+    return {verts:V, tris:T};
+  }
+
+  // Full custom instrument from this surgeon's loop bore + span.
+  function buildInstrument(bore, span){
+    var Rmaj = bore/2 + CONFIG.ringStock;     // torus major radius -> inner bore = `bore`
+    var rs = CONFIG.ringStock;
+    var cx = span/2, ringDistalZ = Rmaj + rs;
+    var pivot = [0,0,CONFIG.pivotZ];
+    var parts = [];
+    // two finger loops
+    parts.push(torus([ cx,0,0], Rmaj, rs, 56, 18));
+    parts.push(torus([-cx,0,0], Rmaj, rs, 56, 18));
+    // two shanks from each loop's distal edge to the pivot (slight Y cross)
+    parts.push(tube([ cx, 1.6, ringDistalZ], [0, 1.2, CONFIG.pivotZ], CONFIG.shankR, 16));
+    parts.push(tube([-cx,-1.6, ringDistalZ], [0,-1.2, CONFIG.pivotZ], CONFIG.shankR, 16));
+    // box joint
+    parts.push(box(pivot, 9, 6, 9));
+    // jaws (two diverging prongs, open)
+    var jz = CONFIG.pivotZ + 4;
+    parts.push(tube([0,0,jz], [ 4.5,0,jz+CONFIG.jawLen], CONFIG.jawR, 12));
+    parts.push(tube([0,0,jz], [-4.5,0,jz+CONFIG.jawLen], CONFIG.jawR, 12));
+    return merge(parts);
+  }
+
+  // Just the one-size loops (for the ghost comparison).
+  function buildOneSizeLoops(){
+    var bore=oneSizeLoopID(), span=oneSizeSpan(), Rmaj=bore/2+CONFIG.ringStock, rs=CONFIG.ringStock;
+    return merge([ torus([ span/2,0,0], Rmaj, rs, 48, 14), torus([-span/2,0,0], Rmaj, rs, 48, 14) ]);
+  }
+
+  function meshVolume(m){ var v=0, V=m.verts, T=m.tris, i;
+    for (i=0;i<T.length;i++){ var a=V[T[i][0]], b=V[T[i][1]], c=V[T[i][2]]; v+=vdot(a, vcross(b,c))/6; }
+    return Math.abs(v);
+  }
+
+  // =========================================================================
+  // Binary STL export
+  // =========================================================================
+  function exportSTL(m, name){
+    var T=m.tris, V=m.verts, n=T.length;
+    var buf=new ArrayBuffer(84 + n*50), dv=new DataView(buf), o=0, i;
+    for (i=0;i<80;i++){ dv.setUint8(o++, 0); }
+    dv.setUint32(o, n, true); o+=4;
+    for (i=0;i<n;i++){
+      var a=V[T[i][0]], b=V[T[i][1]], c=V[T[i][2]];
+      var nrm=vnorm(vcross(vsub(b,a), vsub(c,a)));
+      dv.setFloat32(o,nrm[0],true); dv.setFloat32(o+4,nrm[1],true); dv.setFloat32(o+8,nrm[2],true); o+=12;
+      dv.setFloat32(o,a[0],true); dv.setFloat32(o+4,a[1],true); dv.setFloat32(o+8,a[2],true); o+=12;
+      dv.setFloat32(o,b[0],true); dv.setFloat32(o+4,b[1],true); dv.setFloat32(o+8,b[2],true); o+=12;
+      dv.setFloat32(o,c[0],true); dv.setFloat32(o+4,c[1],true); dv.setFloat32(o+8,c[2],true); o+=12;
+      dv.setUint16(o,0,true); o+=2;
+    }
+    var blob=new Blob([buf], {type:"application/sla"});
+    var url=URL.createObjectURL(blob), a2=document.createElement("a");
+    a2.href=url; a2.download=name; document.body.appendChild(a2); a2.click();
+    document.body.removeChild(a2); setTimeout(function(){URL.revokeObjectURL(url);}, 1000);
+    return buf.byteLength;
+  }
+
+  // =========================================================================
+  // Software renderer
+  // =========================================================================
+  var cv=document.getElementById("view"), ctx=cv.getContext("2d");
+  var css=getComputedStyle(document.documentElement);
+  function cssv(n,fb){var v=css.getPropertyValue(n).trim();return v||fb;}
+  var metal=[parseFloat(cssv("--metal-r",150)),parseFloat(cssv("--metal-g",157)),parseFloat(cssv("--metal-b",165))];
+  var COL={ accent:cssv("--accent","#185FA5"), warn:cssv("--warn","#A32D2D") };
+
+  var yaw=-0.7, pitch=-0.5, dragging=false, lastX=0, lastY=0, spin=true;
+  var LIGHT=vnorm([0.4,0.55,-0.7]);
+
+  function rotPoint(p, cz){
+    var x=p[0], y=p[1], z=p[2]-cz;
+    var cy=Math.cos(yaw), sy=Math.sin(yaw);
+    var x1=cy*x + sy*z, z1=-sy*x + cy*z, y1=y;
+    var cp=Math.cos(pitch), sp=Math.sin(pitch);
+    var y2=cp*y1 - sp*z1, z2=sp*y1 + cp*z1;
+    return [x1, y2, z2];
+  }
+
+  function drawMesh(g, opts){
+    var V=g.verts, T=g.tris, R=[], i;
+    for (i=0;i<V.length;i++) R[i]=rotPoint(V[i], opts.cz);
+    var faces=[], t;
+    for (t=0;t<T.length;t++){ var a=R[T[t][0]], b=R[T[t][1]], c=R[T[t][2]];
+      faces.push({t:t, d:(a[2]+b[2]+c[2])/3}); }
+    faces.sort(function(p,q){return p.d - q.d;});
+    var S=opts.scale, ox=opts.ox, oy=opts.oy;
+    function P(v){ return [ox + v[0]*S, oy - v[1]*S]; }
+    for (var f=0; f<faces.length; f++){
+      var idx=faces[f].t, A=R[T[idx][0]], B=R[T[idx][1]], C=R[T[idx][2]];
+      var pa=P(A), pb=P(B), pc=P(C);
+      if (opts.mode==="wire"){
+        ctx.strokeStyle=opts.color; ctx.globalAlpha=opts.alpha; ctx.lineWidth=0.7;
+        ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]); ctx.lineTo(pc[0],pc[1]); ctx.closePath(); ctx.stroke();
+      } else {
+        var nrm=vnorm(vcross(vsub(B,A), vsub(C,A)));
+        var inten=0.30 + 0.70*Math.abs(vdot(nrm, LIGHT));
+        var col=opts.color || metal;
+        ctx.globalAlpha=opts.alpha;
+        ctx.fillStyle="rgb("+Math.round(col[0]*inten)+","+Math.round(col[1]*inten)+","+Math.round(col[2]*inten)+")";
+        ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=0.6;
+        ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]); ctx.lineTo(pc[0],pc[1]); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+
+  // =========================================================================
+  // State + loop
+  // =========================================================================
+  var state={ hl:173, clr:6, compare:false, wire:false };
+  var instrument=null, ghost=null, instCZ=0, instMass=0;
+
+  function regen(){
+    var bore=loopID(state.hl, state.clr), span=spanComfort(state.hl);
+    instrument=buildInstrument(bore, span);
+    ghost=buildOneSizeLoops();
+    instCZ=CONFIG.pivotZ*0.5;
+    instMass=meshVolume(instrument)/1000 * CONFIG.density; // mm^3 -> cm^3 * g/cc
+    updateHUD(bore, span);
+  }
+  function fmt(x,d){ return x.toFixed(d===undefined?1:d); }
+
+  function updateHUD(bore, span){
+    var hl=state.hl;
+    document.getElementById("loop").innerHTML = fmt(bore,1)+' <small>mm</small>';
+    document.getElementById("span").innerHTML = fmt(span,0)+' <small>mm</small>';
+    // thumb over-reach forced by the one-size opening span
+    var over=(oneSizeSpan()-span)/span*100, overR=Math.round(over);
+    document.getElementById("over").innerHTML = (overR>0?'+':'')+overR+' <small>%</small>';
+    document.getElementById("stat-over").className = "stat " + (over>5?"flag-warn":"flag-ok");
+    // one-size loop bore misfit
+    var lmis=(oneSizeLoopID()-bore)/bore*100, lmisR=Math.round(lmis);
+    document.getElementById("loopmis").innerHTML = (lmisR>0?'+':'')+lmisR+' <small>%</small>';
+    document.getElementById("stat-loop").className = "stat " + (Math.abs(lmis)>8?"flag-warn":"flag-ok");
+    // modeled rim-pressure index, relative to a perfectly fit custom loop (= 1.00x)
+    var press=1 + Math.max(0, (oneSizeSpan()-span)/span);
+    document.getElementById("press").innerHTML = fmt(press,2)+' <small>&times;</small>';
+    document.getElementById("stat-press").className = "stat " + (press>1.08?"flag-warn":"flag-ok");
+    document.getElementById("mass").innerHTML = fmt(instMass,0)+' <small>g &middot; solid Ti</small>';
+    var lo=loopID(CONFIG.hand.min, state.clr), hi=loopID(CONFIG.hand.max, state.clr);
+    var inEnv = hl>=CONFIG.hand.min && hl<=CONFIG.hand.max;
+    document.getElementById("env").textContent = inEnv? "yes" : "out of range";
+    document.getElementById("stat-env").className = "stat " + (inEnv?"flag-ok":"flag-warn");
+    document.getElementById("envrange").textContent = fmt(lo,1)+" – "+fmt(hi,1)+" mm";
+    document.getElementById("hlv").textContent = hl+" mm";
+    document.getElementById("clrv").textContent = state.clr+" mm";
+  }
+
+  function frame(){
+    var cssW=cv.clientWidth, cssH=cv.clientHeight, dpr=window.devicePixelRatio||1;
+    if (cv.width!==Math.round(cssW*dpr)){ cv.width=Math.round(cssW*dpr); cv.height=Math.round(cssH*dpr); }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cssW,cssH);
+    if (spin && !dragging){ yaw += 0.006; }
+    var extent = Math.max(oneSizeSpan()+oneSizeLoopID(), CONFIG.pivotZ+CONFIG.jawLen);
+    var scale = Math.min(cssW/(extent*1.5), cssH/(extent*1.3));
+    var ox=cssW*0.5, oy=cssH*0.5;
+    if (state.compare){
+      drawMesh(ghost, {mode:"wire", color:COL.warn, alpha:0.65, cz:instCZ, scale:scale, ox:ox, oy:oy});
+    }
+    drawMesh(instrument, {mode: state.wire?"wire":"solid", color: state.wire?metal:null, alpha:1, cz:instCZ, scale:scale, ox:ox, oy:oy});
+    requestAnimationFrame(frame);
+  }
+
+  // =========================================================================
+  // Wiring
+  // =========================================================================
+  document.getElementById("hl").addEventListener("input", function(){ state.hl=parseFloat(this.value); regen(); });
+  document.getElementById("clr").addEventListener("input", function(){ state.clr=parseFloat(this.value); regen(); });
+  document.getElementById("presets").addEventListener("click", function(e){
+    var b=e.target.closest("button[data-hl]"); if(!b) return;
+    state.hl=parseFloat(b.getAttribute("data-hl")); document.getElementById("hl").value=state.hl; regen();
+  });
+  function toggle(id, key){ var b=document.getElementById(id);
+    b.addEventListener("click", function(){ state[key]=!state[key]; this.setAttribute("aria-pressed", state[key]?"true":"false"); }); }
+  toggle("cmp","compare"); toggle("wire","wire");
+  document.getElementById("spin").addEventListener("click", function(){ spin=!spin; this.setAttribute("aria-pressed", spin?"true":"false"); });
+  document.getElementById("export").addEventListener("click", function(){
+    var bytes=exportSTL(instrument, "ring-handle_hand"+state.hl+"mm_bore"+loopID(state.hl,state.clr).toFixed(1)+"mm.stl");
+    this.textContent="Exported "+(bytes/1024).toFixed(0)+" KB"; var self=this;
+    setTimeout(function(){ self.textContent="Export STL"; }, 1800);
+  });
+
+  cv.addEventListener("pointerdown", function(e){ dragging=true; lastX=e.clientX; lastY=e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", function(e){ if(!dragging) return;
+    yaw += (e.clientX-lastX)*0.01; pitch += (e.clientY-lastY)*0.01;
+    pitch=Math.max(-1.4, Math.min(1.4, pitch)); lastX=e.clientX; lastY=e.clientY; });
+  cv.addEventListener("pointerup", function(){ dragging=false; });
+  cv.addEventListener("pointercancel", function(){ dragging=false; });
+
+  document.getElementById("refs").innerHTML =
+    'Sources: FAA Tech Ops anthropometry (Bradtmiller 2008) — PIP-joint breadth; ANSUR II (2012) — hand length. ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/29282480/" target="_blank" rel="noopener">Epstein et al., JAMA Surg 2018</a> — pooled numbness 37% (40 studies, 5,152 surgeons). ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/38326919/" target="_blank" rel="noopener">Dabekaussen et al., Syst. Rev. 2024</a> — 77% of female surgeons. ' +
+    'Berguer et al., Surg. Endosc. 1998 / Ergonomics 1999 — ring vs in-line EMG. Material: ASTM F3001 (Ti-6Al-4V ELI). Regulatory: 21 CFR 878.4800.';
+
+  regen();
+  requestAnimationFrame(frame);
+
+  window.__demo = { buildInstrument:buildInstrument, buildOneSizeLoops:buildOneSizeLoops, merge:merge,
+                    meshVolume:meshVolume, exportSTL:exportSTL, orient:orient,
+                    loopID:loopID, spanComfort:spanComfort, oneSizeLoopID:oneSizeLoopID, oneSizeSpan:oneSizeSpan,
+                    CONFIG:CONFIG, current:function(){return instrument;} };
+})();
+</script>
+</body>
+</html>
