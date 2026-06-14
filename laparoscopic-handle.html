@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Per-surgeon laparoscopic handle — parametric generative design</title>
+<title>Per-surgeon laparoscopic handle, parametric generative design</title>
 <style>
   :root {
     --bg: #ffffff; --surface: #f6f5f1; --text: #1d1c1a; --muted: #5f5e5a;
@@ -94,10 +94,10 @@
   </div>
 
   <div class="presets" id="presets">
-    <button data-hl="165">5th pct — small ♀ hand</button>
+    <button data-hl="165">5th pct, small ♀ hand</button>
     <button data-hl="180">50th pct ♀</button>
     <button data-hl="193">50th pct ♂</button>
-    <button data-hl="210">95th pct — large ♂ hand</button>
+    <button data-hl="210">95th pct, large ♂ hand</button>
     <span style="flex:1"></span>
     <button id="cmp" aria-pressed="false">Show one-size handle</button>
     <button id="wire" aria-pressed="false">Wireframe</button>
@@ -176,7 +176,7 @@
         </tbody>
       </table>
       <p>The optimum spans only ~9&nbsp;mm, but a single handle built near the median-male 38&nbsp;mm pushes the smallest
-      hands ~17% off their optimum &mdash; exactly the cohort carrying the injury burden.</p>
+      hands ~17% off their optimum, exactly the cohort carrying the injury burden.</p>
 
       <h3>3. The design envelope (why it is FDA-shaped)</h3>
       <p>A generative design that emits a unique part per surgeon cannot be cleared by testing every output. FDA's
@@ -190,14 +190,14 @@
       <p>The grip is generated procedurally as a contoured surface of revolution (proximal dome, finger grooves,
       distal neck to the shaft collar), ~6,900 triangles. A breadth-first orientation pass makes the mesh
       <b>watertight</b> (every edge shared by exactly two faces) and <b>consistently outward-wound</b> (verified zero
-      winding mismatches and positive signed volume at every size) &mdash; a clean solid for slicing. It is drawn by a
+      winding mismatches and positive signed volume at every size), a clean solid for slicing. It is drawn by a
       ~100-line software renderer (orbit, two-sided Lambert shading, painter's depth sort) with no 3D library, and
       serialized to a binary STL validated byte-exact (header triangle count, unit normals, exact byte length).
       Printed-mass figures use a 2&nbsp;mm Ti-6Al-4V (4.43&nbsp;g/cm&sup3;) shell approximation.</p>
 
       <h3>5. Honest limits</h3>
       <p>Cylindrical grip diameter is <i>one</i> axis of fit. The larger injury driver for finger-loop instruments is
-      loop <i>span</i> &mdash; small hands forced to over-abduct the thumb &mdash; which a companion ring-handle demo targets.
+      loop <i>span</i>, small hands forced to over-abduct the thumb, which a companion ring-handle demo targets.
       Raw grip <i>strength</i> actually peaks near 38&nbsp;mm (Edgren 2004), so the one-size handle is not "weak"; the
       argument is comfort, control, and sustained-load posture, which scale with hand size, not peak crush force. The
       one-size 38&nbsp;mm reference is a modeled median-male optimum, and the mass/force figures are engineering
@@ -218,12 +218,12 @@
   "use strict";
 
   // =========================================================================
-  // CONFIG — every empirical constant lives here. Tagged VERIFY pending the
+  // CONFIG, every empirical constant lives here. Tagged VERIFY pending the
   // fact-checked grounding pass; each carries its intended source.
   // =========================================================================
   var CONFIG = {
     // Adult hand-length percentiles, mm. SOURCE: ANSUR II (2012). [verified]
-    hand: { min: 165, max: 210,            // 5th-pct female .. 95th-pct male
+    hand: { min: 165, max: 210,           // 5th-pct female .. 95th-pct male
             p05f: 165, p50f: 180, p50m: 193, p95m: 210 },
     // Primary scaling law: optimal cylindrical grip diameter = 0.197 x hand length.
     // SOURCE: Kong & Lowe, Int. J. Ind. Ergon. 35 (2005) 495-507. [verified]
@@ -510,7 +510,7 @@
     var scale = Math.min(cssW/ (state.glen*1.9), cssH/(state.glen*1.25));
     var ox=cssW*0.5, oy=cssH*0.5;
 
-    // ghost shaft (wireframe, accent) — context only
+    // ghost shaft (wireframe, accent), context only
     var shaft=buildCylinder(CONFIG.shaftDia, state.glen-2, state.glen+90, 24);
     drawMesh(shaft, {mode:"wire", color:COL.accent, alpha:0.5, cz:gripCZ, scale:scale, ox:ox, oy:oy});
 
@@ -570,11 +570,11 @@
 
   // references
   document.getElementById("refs").innerHTML =
-    'Sources: Kong &amp; Lowe, <i>Int. J. Ind. Ergon.</i> 35 (2005) 495&ndash;507 — optimal grip diameter = 19.7% of hand length. ' +
-    '<a href="https://www.mdpi.com/2076-3417/8/7/1200" target="_blank" rel="noopener">Gonzalez et al., <i>Appl. Sci.</i> 8(7):1200 (2018)</a>, n=135 surgeons — laparoscopic handle &Oslash; = palm length / 2.967. ' +
-    '<a href="https://pubmed.ncbi.nlm.nih.gov/28306646/" target="_blank" rel="noopener">Alleblas et al., <i>Ann. Surg.</i> (2017)</a> — pooled 74% MSK prevalence. ' +
-    '<a href="https://pubmed.ncbi.nlm.nih.gov/38326919/" target="_blank" rel="noopener">Dabekaussen et al., <i>Syst. Rev.</i> 13 (2024)</a> — 77% of female surgeons, OR 2.16. ' +
-    '<a href="https://pubmed.ncbi.nlm.nih.gov/20193893/" target="_blank" rel="noopener">Park et al., <i>J. Am. Coll. Surg.</i> 210 (2010) 306</a> — 87%. ' +
+    'Sources: Kong &amp; Lowe, <i>Int. J. Ind. Ergon.</i> 35 (2005) 495&ndash;507, optimal grip diameter = 19.7% of hand length. ' +
+    '<a href="https://www.mdpi.com/2076-3417/8/7/1200" target="_blank" rel="noopener">Gonzalez et al., <i>Appl. Sci.</i> 8(7):1200 (2018)</a>, n=135 surgeons, laparoscopic handle &Oslash; = palm length / 2.967. ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/28306646/" target="_blank" rel="noopener">Alleblas et al., <i>Ann. Surg.</i> (2017)</a>, pooled 74% MSK prevalence. ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/38326919/" target="_blank" rel="noopener">Dabekaussen et al., <i>Syst. Rev.</i> 13 (2024)</a>, 77% of female surgeons, OR 2.16. ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/20193893/" target="_blank" rel="noopener">Park et al., <i>J. Am. Coll. Surg.</i> 210 (2010) 306</a>, 87%. ' +
     'Anthropometry: ANSUR II (2012). Material: ASTM F3001 (Ti-6Al-4V ELI). Regulatory: 21 CFR 878.4800.';
 
   regen();

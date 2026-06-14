@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Per-surgeon ring-handle instrument — parametric finger loops</title>
+<title>Per-surgeon ring-handle instrument, parametric finger loops</title>
 <style>
   :root {
     --bg: #ffffff; --surface: #f6f5f1; --text: #1d1c1a; --muted: #5f5e5a;
@@ -89,10 +89,10 @@
   </div>
 
   <div class="presets" id="presets">
-    <button data-hl="165">5th pct — small ♀ hand</button>
+    <button data-hl="165">5th pct, small ♀ hand</button>
     <button data-hl="180">50th pct ♀</button>
     <button data-hl="193">50th pct ♂</button>
-    <button data-hl="210">95th pct — large ♂ hand</button>
+    <button data-hl="210">95th pct, large ♂ hand</button>
     <span style="flex:1"></span>
     <button id="cmp" aria-pressed="false">Show one-size loops</button>
     <button id="wire" aria-pressed="false">Wireframe</button>
@@ -132,11 +132,11 @@
   <p class="note">
     <b>What it computes.</b> Hand length sets two loop dimensions: the bore (the proximal-interphalangeal joint
     breadth a loop must clear, plus glove clearance) and the comfortable opening span (a fraction of hand length,
-    held inside the 65&ndash;90&nbsp;mm power-grip band). The instrument &mdash; two loops, two shanks, a box-joint pivot, and
-    jaws &mdash; is generated procedurally as several watertight solids and exported as a binary STL.
+    held inside the 65&ndash;90&nbsp;mm power-grip band). The instrument, two loops, two shanks, a box-joint pivot, and
+    jaws, is generated procedurally as several watertight solids and exported as a binary STL.
     <b>The hypothesis it makes testable.</b> A one-size instrument is built to the median-male hand, so a
     smaller-handed surgeon must over-abduct the thumb to span oversized loops, pressing the loop rim into the radial
-    digital nerve of the thumb at the proximal phalanx &mdash; the documented finger-loop injury. Minimally invasive
+    digital nerve of the thumb at the proximal phalanx, the documented finger-loop injury. Minimally invasive
     (ring-handle) surgery raises the odds of hand numbness ~6.8&times; over open surgery; ~29% of laparoscopic surgeons
     report finger/thumb numbness, and the burden falls on small hands (77% of female surgeons, 73% at glove size
     &le; 6.5). <b>Why the envelope matters.</b> A per-surgeon generative design is cleared by validating the bounded
@@ -158,8 +158,8 @@
 
       <h3>2. The scaling rules</h3>
       <p>Two loop dimensions scale with the hand. <b>Loop bore</b> is set by the proximal-interphalangeal (PIP)
-      joint breadth a loop must clear &mdash; 16&ndash;23&nbsp;mm across the 5th-female to 95th-male range (FAA Tech Ops
-      anthropometry) &mdash; plus a glove-clearance allowance. <b>Opening span</b> is taken as 0.42 &times; hand length,
+      joint breadth a loop must clear, 16&ndash;23&nbsp;mm across the 5th-female to 95th-male range (FAA Tech Ops
+      anthropometry), plus a glove-clearance allowance. <b>Opening span</b> is taken as 0.42 &times; hand length,
       held within the 65&ndash;90&nbsp;mm power-grip span band. The one-size instrument fixes both at the median-male hand:</p>
       <table class="data">
         <thead><tr><th>Hand cohort</th><th>Hand length</th><th>Loop &Oslash;</th><th>Comfort span</th><th>One-size over-reach</th></tr></thead>
@@ -170,19 +170,19 @@
           <tr><td>95th pct, male</td><td>210&nbsp;mm</td><td>28.9&nbsp;mm</td><td>88&nbsp;mm</td><td>&minus;8%</td></tr>
         </tbody>
       </table>
-      <p>A small-handed surgeon faces a loop ~20% too wide <i>and</i> a span ~17% too far &mdash; both push the thumb
+      <p>A small-handed surgeon faces a loop ~20% too wide <i>and</i> a span ~17% too far, both push the thumb
       into the loop rim.</p>
 
       <h3>3. The design envelope (why it is FDA-shaped)</h3>
       <p>The model is hard-bounded to the 5th-female&ndash;95th-male hand (165&ndash;210&nbsp;mm) and flags inputs outside it,
-      because a generative design is cleared by validating the bounded design <i>space</i> &mdash; pre-set min/max
-      dimensions and validated properties &mdash; not each unique part. Manual surgical instruments are Class I,
+      because a generative design is cleared by validating the bounded design <i>space</i>, pre-set min/max
+      dimensions and validated properties, not each unique part. Manual surgical instruments are Class I,
       510(k)-exempt (21 CFR 878.4800).</p>
 
       <h3>4. The engineering</h3>
       <p>The instrument is several <i>disconnected</i> solids (two loop tori, two shank tubes, a box-joint, jaws).
       A single breadth-first orientation pass only fixes one connected component, so each primitive is built and
-      oriented on its own &mdash; verified watertight and outward-wound &mdash; before they are merged. It is drawn by a
+      oriented on its own, verified watertight and outward-wound, before they are merged. It is drawn by a
       from-scratch software renderer (orbit, two-sided Lambert shading, painter's depth sort) with no 3D library, and
       serialized to a binary STL. Mass is the solid Ti-6Al-4V volume (a needle driver is solid, not hollow).</p>
 
@@ -190,7 +190,7 @@
       <p>No published standard maps ring inner diameter to digit size, so the loop bore is <i>engineered</i> from PIP
       breadth, not cited from a table. The 65&ndash;90&nbsp;mm span band is a general power-grip heuristic, not a loop-specific
       optimum. The rim-pressure index is a first-principles model (force &times; mechanical advantage / rim area scales
-      with thumb over-abduction), not a measured kPa value &mdash; no contact-pressure threshold exists in the literature.
+      with thumb over-abduction), not a measured kPa value, no contact-pressure threshold exists in the literature.
       Comparative ring-vs-in-line EMG (Berguer 1998/99, n=9) is directional, not exact.</p>
     </div>
   </details>
@@ -208,7 +208,7 @@
   "use strict";
 
   // =========================================================================
-  // CONFIG — fact-checked constants (see ring-handle build spec). One block.
+  // CONFIG, fact-checked constants (see ring-handle build spec). One block.
   // =========================================================================
   var CONFIG = {
     // Adult hand-length percentiles, mm. SOURCE: ANSUR II (2012). [verified]
@@ -254,7 +254,7 @@
   function oneSizeSpan(){ return spanComfort(CONFIG.oneSizeHand); }
 
   // =========================================================================
-  // Geometry primitives — each returned watertight + outward-wound
+  // Geometry primitives, each returned watertight + outward-wound
   // =========================================================================
   function orient(m){
     var T=m.tris, V=m.verts, F=T.length, i, e, f;
@@ -520,10 +520,10 @@
   cv.addEventListener("pointercancel", function(){ dragging=false; });
 
   document.getElementById("refs").innerHTML =
-    'Sources: FAA Tech Ops anthropometry (Bradtmiller 2008) — PIP-joint breadth; ANSUR II (2012) — hand length. ' +
-    '<a href="https://pubmed.ncbi.nlm.nih.gov/29282480/" target="_blank" rel="noopener">Epstein et al., JAMA Surg 2018</a> — pooled numbness 37% (40 studies, 5,152 surgeons). ' +
-    '<a href="https://pubmed.ncbi.nlm.nih.gov/38326919/" target="_blank" rel="noopener">Dabekaussen et al., Syst. Rev. 2024</a> — 77% of female surgeons. ' +
-    'Berguer et al., Surg. Endosc. 1998 / Ergonomics 1999 — ring vs in-line EMG. Material: ASTM F3001 (Ti-6Al-4V ELI). Regulatory: 21 CFR 878.4800.';
+    'Sources: FAA Tech Ops anthropometry (Bradtmiller 2008), PIP-joint breadth; ANSUR II (2012), hand length. ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/29282480/" target="_blank" rel="noopener">Epstein et al., JAMA Surg 2018</a>, pooled numbness 37% (40 studies, 5,152 surgeons). ' +
+    '<a href="https://pubmed.ncbi.nlm.nih.gov/38326919/" target="_blank" rel="noopener">Dabekaussen et al., Syst. Rev. 2024</a>, 77% of female surgeons. ' +
+    'Berguer et al., Surg. Endosc. 1998 / Ergonomics 1999, ring vs in-line EMG. Material: ASTM F3001 (Ti-6Al-4V ELI). Regulatory: 21 CFR 878.4800.';
 
   regen();
   requestAnimationFrame(frame);
